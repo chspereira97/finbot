@@ -24,3 +24,23 @@ __pycache__/
 .idea/
 *.swp
 *.swo
+
+# Arquivos auxiliares de banco (WAL mode) e logs
+*.db-shm
+*.db-wal
+webhook.log
+
+# Backups locais de patches
+*.bak.*
+
+# Arquivos auxiliares de banco (WAL mode) e logs
+*.db-shm
+*.db-wal
+webhook.log
+
+# Backups locais de patches
+*.bak.*
+
+# Clone duplicado e backups compactados
+finbot/
+*.zip

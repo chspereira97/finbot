@@ -31,6 +31,17 @@ AsyncSessionLocal = async_sessionmaker(
 Base = declarative_base()
 
 
+class Grupo(Base):
+    """Registro de cada grupo do WhatsApp já visto pelo bot.
+    Usado para detectar a primeira mensagem de um grupo novo
+    e disparar a saudação de boas-vindas."""
+    __tablename__ = "grupos"
+
+    id = Column(Integer, primary_key=True, index=True)
+    remote_jid = Column(String, unique=True, index=True, nullable=False)
+    criado_em = Column(DateTime, server_default=func.now())
+
+
 class Usuario(Base):
     """Usuário do FinBot"""
     __tablename__ = "usuarios"

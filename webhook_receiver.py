@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from database import AsyncSessionLocal, init_db
-from repositories import UsuarioRepository, CategoriaRepository, TransacaoRepository, MesRepository
+from repositories import UsuarioRepository, CategoriaRepository, TransacaoRepository, MesRepository, GrupoRepository
 from message_parser import extrair_info_mensagem
 from conversation_manager import (
     conversation_manager,
@@ -40,6 +40,40 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="FinBot")
+
+# Carlos: troque aqui quando escolher o nome definitivo do bot
+NOME_BOT = "FinBot"
+
+MENSAGEM_BOAS_VINDAS = f"""👋 Oi, gente! Eu sou o *{NOME_BOT}*, o assistente financeiro de vocês aqui no grupo!
+
+💰 Organizar as finanças não é sobre ser perfeito, é sobre ser constante. A partir de agora, cada gasto registrado no calor da hora já coloca vocês na frente de quem só descobre pra onde o dinheiro foi (ou nunca descobre 😅). Bora criar esse hábito juntos!
+
+📌 *Como registrar um gasto:*
+Só mandar a mensagem naturalmente, tipo:
+`padaria 25,50`
+`uber 18,90`
+Eu vou perguntar a forma de pagamento e já registro tudo.
+
+📋 *Comandos disponíveis:*
+
+💵 *Consultas:*
+`/total` → Total de gastos do mês
+`/resumo` → Resumo por categoria e forma de pagamento
+`/ultimos` → Últimas transações lançadas
+
+✏️ *Gerenciar:*
+`/editar ID VALOR` → Edita uma transação
+`/apagar ID` → Apaga uma transação
+`/meu_nome NOME` → Define seu nome
+
+🔐 *Dashboard web:*
+`/chaves` → Gera (ou mostra) o login do dashboard deste grupo
+`/chaves_renovar` → Gera novas chaves, invalidando as antigas
+
+❓ *Ajuda:*
+`/ajuda` → Mostra esta lista de comandos novamente
+
+Bora começar? O primeiro passo é simplesmente registrar o próximo gasto, sem julgamento, sem perfeição — só constância. 💪"""
 
 INSTANCIA = "finbot"
 API_KEY = "D3C7E34BD4DF-44FE-85A7-ACD98CC1B0AD"
@@ -330,6 +364,13 @@ async def webhook_whatsapp(request: Request):
             if not grupo_id:
                 await enviar_mensagem(remetente, "⚠️ Use o grupo para registrar gastos.")
                 return {"status": "success", "message": "Aviso enviado"}
+
+            async with AsyncSessionLocal() as session:
+                grupo_repo = GrupoRepository(session)
+                eh_grupo_novo = await grupo_repo.is_grupo_novo(grupo_id)
+
+            if eh_grupo_novo:
+                await enviar_mensagem(grupo_id, MENSAGEM_BOAS_VINDAS)
 
             if texto.strip().startswith("/"):
                 resposta = await processar_comando(remetente, grupo_id, texto)

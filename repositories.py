@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import List, Optional, Tuple
 import secrets
 
-from database import Usuario, Categoria, Transacao, Mes, AcessoGrupo
+from database import Usuario, Categoria, Transacao, Mes, AcessoGrupo, Grupo
 
 
 class UsuarioRepository:
@@ -215,3 +215,24 @@ class MesRepository:
         await self.session.commit()
         await self.session.refresh(mes_obj)
         return mes_obj
+
+
+class GrupoRepository:
+    """Controla quais grupos o bot já viu, para saber quando mandar
+    a mensagem de boas-vindas (na primeira mensagem de um grupo novo)."""
+
+    def __init__(self, session):
+        self.session = session
+
+    async def is_grupo_novo(self, remote_jid: str) -> bool:
+        stmt = select(Grupo).where(Grupo.remote_jid == remote_jid)
+        result = await self.session.execute(stmt)
+        grupo = result.scalar_one_or_none()
+
+        if grupo:
+            return False
+
+        novo_grupo = Grupo(remote_jid=remote_jid)
+        self.session.add(novo_grupo)
+        await self.session.commit()
+        return True
